@@ -2,12 +2,30 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-     <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ファンキージャグラー2 設定判別</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ジャグラー設定判別</title>
+  <style>
+    table { border-collapse: collapse; margin: 8px 0; }
+    th, td { border: 1px solid #999; padding: 4px 8px; text-align: center; }
+    th { background: #eee; }
+    .chikai { background: #ffe08a; font-weight: bold; }
+  </style>
 </head>
-  <p><a href="index.html">メニューに戻る</a></p>
 <body>
-  <h1>ファンキージャグラー2 設定判別</h1>
+  <h1>ジャグラー設定判別</h1>
+  <p>機種：
+    <select id="kishu">
+      <option>ファンキージャグラー2</option>
+      <option>マイジャグラーV・VI</option>
+      <option>アイムジャグラーEX</option>
+      <option>ゴーゴージャグラー3</option>
+      <option>ハッピージャグラーVIII</option>
+      <option>ミスタージャグラー</option>
+      <option>ジャグラーガールズSS</option>
+      <option>ウルトラミラクルジャグラー</option>
+    </select>
+  </p>
+  <table id="hyou"></table>
   <p>総ゲーム数：<input type="number" id="games"></p>
   <p>BIG回数：<input type="number" id="big"></p>
   <p>REG回数：<input type="number" id="reg"></p>
@@ -17,16 +35,20 @@
   <p id="totalResult"></p>
   <h2 id="setteiResult"></h2>
   <p id="chui"></p>
+  <p><a href="index.html">メニューに戻る</a></p>
 
   <script>
-    let setteiList = [
-      { settei: 1, big: 266.4, reg: 439.8 },
-      { settei: 2, big: 259.0, reg: 407.1 },
-      { settei: 3, big: 256.0, reg: 366.1 },
-      { settei: 4, big: 249.2, reg: 322.8 },
-      { settei: 5, big: 240.1, reg: 299.3 },
-      { settei: 6, big: 219.9, reg: 262.1 }
-    ]
+    // 各設定の [BIG分母, REG分母]（設定1〜6の順）
+    let kishuData = {
+      "ファンキージャグラー2": [[266.4, 439.8], [259.0, 407.1], [256.0, 366.1], [249.2, 322.8], [240.1, 299.3], [219.9, 262.1]],
+      "マイジャグラーV・VI": [[273.1, 409.6], [270.8, 385.5], [266.4, 336.1], [254.0, 290.0], [240.1, 268.6], [229.1, 229.1]],
+      "アイムジャグラーEX": [[273.1, 439.8], [269.7, 399.6], [269.7, 331.0], [259.0, 315.1], [259.0, 255.0], [255.0, 255.0]],
+      "ゴーゴージャグラー3": [[259.0, 354.2], [258.0, 332.7], [257.0, 306.2], [254.0, 268.6], [247.3, 247.3], [234.9, 234.9]],
+      "ハッピージャグラーVIII": [[273.1, 397.2], [270.8, 362.1], [263.2, 332.7], [254.0, 300.6], [239.2, 273.1], [226.0, 256.0]],
+      "ミスタージャグラー": [[268.6, 374.5], [267.5, 354.2], [260.1, 331.0], [249.2, 291.3], [240.9, 257.0], [237.4, 237.4]],
+      "ジャグラーガールズSS": [[273.1, 381.0], [270.8, 350.5], [260.1, 316.6], [250.1, 281.3], [243.6, 270.8], [226.0, 252.1]],
+      "ウルトラミラクルジャグラー": [[267.5, 425.6], [261.1, 402.1], [256.0, 350.5], [242.7, 322.8], [233.2, 297.9], [216.3, 277.7]]
+    }
 
     function kakuritsu(games, count) {
       if (count <= 0) {
@@ -35,20 +57,44 @@
       return "1/" + (games / count).toFixed(1)
     }
 
-    function hantei(games, big, reg) {
-      let best = setteiList[0]
+    function hantei(list, games, big, reg) {
+      let best = 1
       let bestSa = 999
-      for (let s of setteiList) {
-        let sa = Math.abs(big / games - 1 / s.big) + Math.abs(reg / games - 1 / s.reg)
+      for (let i = 0; i < list.length; i++) {
+        let sa = Math.abs(big / games - 1 / list[i][0]) + Math.abs(reg / games - 1 / list[i][1])
         if (sa < bestSa) {
           bestSa = sa
-          best = s
+          best = i + 1
         }
       }
-      return best.settei
+      return best
     }
 
+    function hyouHyouji(kishu, chikai) {
+      let list = kishuData[kishu]
+      let html = "<tr><th>設定</th><th>BIG</th><th>REG</th><th>合算</th></tr>"
+      for (let i = 0; i < list.length; i++) {
+        let big = list[i][0]
+        let reg = list[i][1]
+        let gousan = 1 / (1 / big + 1 / reg)
+        let cls = ""
+        if (i + 1 === chikai) {
+          cls = " class=\"chikai\""
+        }
+        html = html + "<tr" + cls + "><td>" + (i + 1) + "</td><td>1/" + big.toFixed(1) +
+          "</td><td>1/" + reg.toFixed(1) + "</td><td>1/" + gousan.toFixed(1) + "</td></tr>"
+      }
+      document.getElementById("hyou").innerHTML = html
+    }
+
+    hyouHyouji(document.getElementById("kishu").value, 0)
+
+    document.getElementById("kishu").addEventListener("change", function () {
+      hyouHyouji(document.getElementById("kishu").value, 0)
+    })
+
     document.getElementById("btn").addEventListener("click", function () {
+      let kishu = document.getElementById("kishu").value
       let games = Number(document.getElementById("games").value)
       let big = Number(document.getElementById("big").value)
       let reg = Number(document.getElementById("reg").value)
@@ -61,7 +107,10 @@
       document.getElementById("bigResult").textContent = "BIG確率：" + kakuritsu(games, big)
       document.getElementById("regResult").textContent = "REG確率：" + kakuritsu(games, reg)
       document.getElementById("totalResult").textContent = "合算確率：" + kakuritsu(games, big + reg)
-      document.getElementById("setteiResult").textContent = "一番近いのは 設定" + hantei(games, big, reg)
+      let chikai = hantei(kishuData[kishu], games, big, reg)
+      document.getElementById("setteiResult").textContent =
+        kishu + "：一番近いのは 設定" + chikai
+      hyouHyouji(kishu, chikai)
 
       if (games < 3000) {
         document.getElementById("chui").textContent = "※ゲーム数が少ないうちは、あくまで参考程度でございます"
